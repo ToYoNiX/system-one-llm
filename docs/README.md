@@ -1,7 +1,8 @@
 # Experiments
 
 Can a decision model ("System One" model) that only picks among given answers be made to write
-answers, like an LLM? Each file below is one experiment: what we tried, how it worked, and what
+answers, like an LLM? Experiments 1–5 try English; experiment 6 switches to Python code, where the
+choices are smaller and answers can be checked by running them. Each file below is one experiment: what we tried, how it worked, and what
 came out.
 
 The model is **jevos-v5** ([feder-cr/jev](https://github.com/feder-cr/jev)), running locally on the
@@ -15,6 +16,8 @@ answer, without generating any text.
 | 3 | [Judging every combination](03-exhaustive-sentence-judging.md) | Too slow, and no better than frame filling |
 | 4 | [Frame filling, quick fixes](04-frame-filling-quick-fixes.md) | Partly better: no repeated stems, some nonsense still gets through |
 | 5 | [Typed frames and WordNet words](05-typed-frames-wordnet.md) | "Linux is an operating system." Now limited by what jevos knows |
+| 6 | [Python code from templates](06-python-templates.md) | 97% / 87% (held out) of requests give code that passes its tests, median 1.2 s |
+| 7 | [Frame-by-frame generation](07-frame-by-frame.md) | Failed to combine frames: 9% of requests needing two frames; one frame is fine |
 
 ## Setup
 
@@ -29,9 +32,14 @@ python3 -m system_one_llm.frames_v2 "what is the meaning of parabolic?"  # exper
 
 nix develop                                                              # WordNet + nltk
 python3 -m system_one_llm.typed "what is linux?"                         # experiment 5
+
+python3 -m system_one_llm.codegen "binary search for a target in a sorted array"   # experiment 6
+python3 -m system_one_llm.code_eval                                       # experiment 6 test set
+python3 -m system_one_llm.compose "return the sum of the even numbers in a list"    # experiment 7
+python3 -m system_one_llm.compose_eval                                    # experiment 7 test set
 ```
 
-Experiments 1–4 need only the Python standard library. Experiment 5 needs WordNet and nltk, from
+Experiments 1–4, 6 and 7 need only the Python standard library. Experiment 5 needs WordNet and nltk, from
 the flake (`flake.nix`). Timings are from a 12-thread x86-64 Linux machine.
 
 ## Facts about jevos that shaped every experiment
