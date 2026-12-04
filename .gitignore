@@ -1,0 +1,10 @@
+# downloaded release archives and the unpacked server + model
+.downloads/
+jev/
+
+# generation traces
+runs/
+
+__pycache__/
+*.pyc
+.venv/
