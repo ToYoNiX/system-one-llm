@@ -8,3 +8,6 @@ runs/
 __pycache__/
 *.pyc
 .venv/
+
+# computed WordNet frequencies (system_one_llm/lexicon.py)
+.cache/
