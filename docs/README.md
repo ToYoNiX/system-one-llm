@@ -18,6 +18,8 @@ answer, without generating any text.
 | 5 | [Typed frames and WordNet words](05-typed-frames-wordnet.md) | "Linux is an operating system." Now limited by what jevos knows |
 | 6 | [Python code from templates](06-python-templates.md) | 97% / 87% (held out) of requests give code that passes its tests, median 1.2 s |
 | 7 | [Frame-by-frame generation](07-frame-by-frame.md) | Failed to combine frames: 9% of requests needing two frames; one frame is fine |
+| 8 | [jevos detects, code plans](08-detect-then-plan.md) | Combining works: 68% of requests needing two frames, 1–2 jevos requests, 1.5 s |
+| 9 | [Assembly by types](09-assembly-by-types.md) | Better: 10/15 on a fresh set (exp 8: 7/15), 20/22 combined; 2.8 s; strong false yeses get forced in |
 
 ## Setup
 
@@ -37,9 +39,13 @@ python3 -m system_one_llm.codegen "binary search for a target in a sorted array"
 python3 -m system_one_llm.code_eval                                       # experiment 6 test set
 python3 -m system_one_llm.compose "return the sum of the even numbers in a list"    # experiment 7
 python3 -m system_one_llm.compose_eval                                    # experiment 7 test set
+python3 -m system_one_llm.plan "return the sum of the even numbers in a list"       # experiment 8
+python3 -m system_one_llm.compose_eval --method plan                      # experiment 8 test set
+python3 -m system_one_llm.assemble "return the difference between the largest and smallest numbers in a list"  # experiment 9
+python3 -m system_one_llm.compose_eval --method assemble --set fresh      # experiment 9, fresh set
 ```
 
-Experiments 1–4, 6 and 7 need only the Python standard library. Experiment 5 needs WordNet and nltk, from
+Experiments 1–4 and 6–9 need only the Python standard library. Experiment 5 needs WordNet and nltk, from
 the flake (`flake.nix`). Timings are from a 12-thread x86-64 Linux machine.
 
 ## Facts about jevos that shaped every experiment

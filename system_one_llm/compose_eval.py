@@ -3,6 +3,9 @@
     python3 -m system_one_llm.compose_eval                 # combined requests
     python3 -m system_one_llm.compose_eval --set basic     # requests one template used to cover
     python3 -m system_one_llm.compose_eval --set heldout   # combined requests, never tuned on
+    python3 -m system_one_llm.compose_eval --set fresh     # written after experiment 9's tuning
+    python3 -m system_one_llm.compose_eval --method plan   # experiment 8 on the same sets
+    python3 -m system_one_llm.compose_eval --method assemble   # experiment 9
 
 All three sets were written before the first run.
 """
@@ -14,6 +17,8 @@ import statistics
 from .code_eval import run_tests
 from .compose import Composer
 from .jevos import Jevos
+from .assemble import Assembler
+from .plan import Planner
 
 # requests that need frames inside frames; no single experiment-6 template answers them
 COMBINED = [
@@ -72,16 +77,39 @@ HELDOUT = [
     ("check whether a number divides evenly by 3", [((9,), True), ((10,), False)]),
 ]
 
-SETS = {"combined": COMBINED, "basic": BASIC, "heldout": HELDOUT}
+# written after experiment 9 was tuned on all three sets above, and run once, with no changes after
+FRESH = [
+    ("return the product of the numbers in a list", [(([1, 2, 3, 4],), 24)]),
+    ("count how many even numbers are in a list", [(([1, 2, 4],), 2)]),
+    ("return the average of two numbers", [((2, 4), 3)]),
+    ("check whether a list contains the number 7", [(([1, 7],), True), (([1, 2],), False)]),
+    ("return the largest number in a list that is less than 50", [(([10, 60, 40],), 40)]),
+    ("subtract the smallest number in a list from every item", [(([3, 5, 9],), [0, 2, 6])]),
+    ("check if any number in a list is divisible by 5", [(([3, 10],), True), (([3, 4],), False)]),
+    ("make a word lowercase and reverse it", [(("AbC",), "cba")]),
+    ("return the cube of a number", [((3,), 27)]),
+    ("count the characters in a text", [(("hello",), 5)]),
+    ("return the absolute difference between two numbers", [((3, 8), 5), ((8, 3), 5)]),
+    ("return the sum of the numbers in a list that are at least 10", [(([5, 10, 20],), 30)]),
+    ("check whether every number in a list is even", [(([2, 4],), True), (([2, 3],), False)]),
+    ("double every number in a list and then sort the result", [(([3, 1],), [2, 6])]),
+    ("how many numbers in a list are between 1 and 9", [(([0, 5, 12, 3],), 2)]),
+]
+
+SETS = {"combined": COMBINED, "basic": BASIC, "heldout": HELDOUT, "fresh": FRESH}
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--set", choices=list(SETS), default="combined")
     ap.add_argument("-k", help="only cases whose request contains this text")
+    ap.add_argument("--method", choices=["compose", "plan", "assemble"], default="compose",
+                    help="compose: experiment 7 (frame by frame); plan: experiment 8 (jevos detects, code plans); "
+                         "assemble: experiment 9 (jevos detects, code assembles by types)")
+    ap.add_argument("-v", "--verbose", action="store_true", help="show detection answers and warnings")
     ap.add_argument("--url", default="http://127.0.0.1:8017")
     args = ap.parse_args()
-    gen = Composer(Jevos(args.url))
+    gen = {"compose": Composer, "plan": Planner, "assemble": Assembler}[args.method](Jevos(args.url))
     results, times = [], []
     for request, tests in SETS[args.set]:
         if args.k and args.k not in request:
@@ -97,6 +125,9 @@ def main() -> None:
         body = code.strip().splitlines()[-1].strip() if code else ""
         print(f"{'PASS' if ok else 'FAIL'}  {secs:5.2f}s {reqs:2}req  {request:60} {body}"
               + (f"\n        {why}" if why else ""), flush=True)
+        if args.verbose and code:
+            for line in getattr(r, "log", []) + [f"warning: {w}" for w in getattr(r, "warnings", [])]:
+                print("        " + line)
     n = len(results)
     times.sort()
     print(f"\npassed {sum(results)}/{n} ({100 * sum(results) / n:.0f}%)   median {statistics.median(times):.2f}s"
